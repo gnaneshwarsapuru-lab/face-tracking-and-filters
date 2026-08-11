@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CyberCam Studio Pro — Precision AR & Live Webcam Studio</title>
+  <meta name="description" content="Professional live webcam studio with precision 68-point AI face landmark tracking, 21 AR accessories, real-time filters, and media recording." />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Header Navbar -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">
+          <i data-lucide="camera"></i>
+        </div>
+        <h1>CyberCam Studio Pro</h1>
+      </div>
+
+      <div class="header-status">
+        <span class="badge badge-live" id="stream-status">
+          <span class="pulse-dot"></span> Live Stream
+        </span>
+        <span class="badge badge-ai" id="ai-track-badge" style="cursor: pointer;" title="Toggle AI Face Tracking">
+          <i data-lucide="cpu" style="width: 14px; height: 14px;"></i> Face Tracking: Active
+        </span>
+        <span class="badge" id="fps-badge">60 FPS</span>
+        <span class="badge" id="res-badge">1280x720</span>
+      </div>
+
+      <div class="header-controls">
+        <select id="camera-select" class="select-input" title="Select Camera Device">
+          <option value="">Default Camera</option>
+        </select>
+
+        <select id="resolution-select" class="select-input" title="Resolution Quality">
+          <option value="1080p">1080p Full HD</option>
+          <option value="720p" selected>720p HD</option>
+          <option value="480p">480p SD</option>
+          <option value="square">1:1 Square</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- Main Viewport Stage -->
+    <main class="main-content">
+      <div class="viewport-stage">
+        <div class="canvas-wrapper" id="canvas-wrapper">
+          <video id="webcam-video" autoplay playsinline muted></video>
+          <canvas id="filter-canvas"></canvas>
+          <div class="grid-overlay" id="grid-overlay"></div>
+          <div class="timer-overlay" id="timer-overlay">3</div>
+          <div class="flash-overlay" id="flash-overlay"></div>
+        </div>
+
+        <!-- Floating Control Dock -->
+        <div class="control-dock">
+          <button class="btn-icon" id="btn-toggle-presets" title="Preset Color Filters">
+            <i data-lucide="sparkles"></i>
+          </button>
+
+          <button class="btn-icon" id="btn-toggle-props" title="AR Accessories & Overlays">
+            <i data-lucide="glasses"></i>
+          </button>
+
+          <button class="btn-icon" id="btn-toggle-sliders" title="Fine-Tune Color Grading">
+            <i data-lucide="sliders"></i>
+          </button>
+
+          <button class="btn-record" id="btn-record" title="Record Video Clip">
+            <span class="rec-timer" id="rec-timer">00:00</span>
+            <i data-lucide="video"></i>
+          </button>
+
+          <button class="btn-shutter" id="btn-shutter" title="Take Photo Snapshot">
+            <i data-lucide="camera" style="width: 28px; height: 28px;"></i>
+          </button>
+
+          <button class="btn-icon" id="btn-timer-toggle" title="Countdown Timer">
+            <span id="timer-label" style="font-size: 0.75rem; font-weight: 700;">OFF</span>
+          </button>
+
+          <button class="btn-icon" id="btn-mirror" title="Flip Horizontal Mirror">
+            <i data-lucide="flip-horizontal"></i>
+          </button>
+
+          <button class="btn-icon" id="btn-grid" title="Composition Grid Lines">
+            <i data-lucide="grid"></i>
+          </button>
+
+          <button class="btn-icon" id="btn-toggle-gallery" title="Captured Media Gallery">
+            <i data-lucide="image"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Left Drawer 1: Filter Presets -->
+      <aside class="drawer drawer-left" id="drawer-presets">
+        <div class="drawer-header">
+          <h2><i data-lucide="sparkles" style="color: var(--color-primary);"></i> Color Presets</h2>
+          <button class="btn-close-drawer" id="btn-close-presets">&times;</button>
+        </div>
+        <div class="drawer-body">
+          <div class="preset-grid" id="preset-grid">
+            <!-- Rendered dynamically by JS -->
+          </div>
+          <div style="margin-top: 10px;">
+            <button class="btn-secondary" id="btn-save-custom">
+              <i data-lucide="save" style="width: 14px; height: 14px; display: inline-block; vertical-align: middle;"></i> Save Custom Preset
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Left Drawer 2: AR Accessories & AI Head Tracking -->
+      <aside class="drawer drawer-left" id="drawer-props">
+        <div class="drawer-header">
+          <h2><i data-lucide="glasses" style="color: var(--color-primary);"></i> Precision AR Overlays</h2>
+          <button class="btn-close-drawer" id="btn-close-props">&times;</button>
+        </div>
+        <div class="drawer-body">
+          
+          <div class="ai-status-card">
+            <div>
+              <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 6px;">
+                <i data-lucide="cpu" style="width: 16px; height: 16px; color: var(--color-primary);"></i> 68-Point Face Tracking
+              </div>
+              <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Precision fit to eyes, nose, mouth & chin</div>
+            </div>
+            <button class="btn-secondary" id="btn-toggle-facetrack" style="width: auto; padding: 6px 14px; font-size: 0.75rem;">ENABLED</button>
+          </div>
+
+          <div class="preset-grid" id="props-grid">
+            <div class="preset-card active" data-prop="none">
+              <div class="preset-card-icon"><i data-lucide="ban"></i></div>
+              <div class="preset-card-title">None</div>
+              <div class="preset-card-cat">Standard</div>
+            </div>
+
+            <!-- Eyewear -->
+            <div class="preset-card" data-prop="sunglasses_thug">
+              <div class="preset-card-icon"><i data-lucide="glasses"></i></div>
+              <div class="preset-card-title">Pixel Shades</div>
+              <div class="preset-card-cat">Eyewear</div>
+            </div>
+            <div class="preset-card" data-prop="sunglasses_neon">
+              <div class="preset-card-icon"><i data-lucide="eye"></i></div>
+              <div class="preset-card-title">Cyber Visor</div>
+              <div class="preset-card-cat">Eyewear</div>
+            </div>
+            <div class="preset-card" data-prop="glasses_aviator">
+              <div class="preset-card-icon"><i data-lucide="glasses"></i></div>
+              <div class="preset-card-title">Aviator Shades</div>
+              <div class="preset-card-cat">Eyewear</div>
+            </div>
+            <div class="preset-card" data-prop="glasses_round">
+              <div class="preset-card-icon"><i data-lucide="glasses"></i></div>
+              <div class="preset-card-title">Round Glasses</div>
+              <div class="preset-card-cat">Eyewear</div>
+            </div>
+            <div class="preset-card" data-prop="glasses_monocle">
+              <div class="preset-card-icon"><i data-lucide="eye"></i></div>
+              <div class="preset-card-title">Gold Monocle</div>
+              <div class="preset-card-cat">Eyewear</div>
+            </div>
+            <div class="preset-card" data-prop="goggles_steampunk">
+              <div class="preset-card-icon"><i data-lucide="eye"></i></div>
+              <div class="preset-card-title">Brass Goggles</div>
+              <div class="preset-card-cat">Eyewear</div>
+            </div>
+
+            <!-- Headwear & Hats -->
+            <div class="preset-card" data-prop="cap_baseball">
+              <div class="preset-card-icon"><i data-lucide="hard-hat"></i></div>
+              <div class="preset-card-title">Tactical Cap</div>
+              <div class="preset-card-cat">Headwear</div>
+            </div>
+            <div class="preset-card" data-prop="crown_gold">
+              <div class="preset-card-icon"><i data-lucide="crown"></i></div>
+              <div class="preset-card-title">Royal Crown</div>
+              <div class="preset-card-cat">Headwear</div>
+            </div>
+            <div class="preset-card" data-prop="hat_santa">
+              <div class="preset-card-icon"><i data-lucide="sparkles"></i></div>
+              <div class="preset-card-title">Santa Hat</div>
+              <div class="preset-card-cat">Headwear</div>
+            </div>
+            <div class="preset-card" data-prop="hat_pirate">
+              <div class="preset-card-icon"><i data-lucide="skull"></i></div>
+              <div class="preset-card-title">Pirate Hat</div>
+              <div class="preset-card-cat">Headwear</div>
+            </div>
+            <div class="preset-card" data-prop="helmet_viking">
+              <div class="preset-card-icon"><i data-lucide="shield"></i></div>
+              <div class="preset-card-title">Viking Helmet</div>
+              <div class="preset-card-cat">Headwear</div>
+            </div>
+            <div class="preset-card" data-prop="hat_beanie">
+              <div class="preset-card-icon"><i data-lucide="hard-hat"></i></div>
+              <div class="preset-card-title">Winter Beanie</div>
+              <div class="preset-card-cat">Headwear</div>
+            </div>
+            <div class="preset-card" data-prop="halo_angel">
+              <div class="preset-card-icon"><i data-lucide="sun"></i></div>
+              <div class="preset-card-title">Angel Halo</div>
+              <div class="preset-card-cat">Headwear</div>
+            </div>
+
+            <!-- Facial Masks & Accessories -->
+            <div class="preset-card" data-prop="mustache">
+              <div class="preset-card-icon"><i data-lucide="user-check"></i></div>
+              <div class="preset-card-title">Mustache</div>
+              <div class="preset-card-cat">Facial</div>
+            </div>
+            <div class="preset-card" data-prop="beard_santa">
+              <div class="preset-card-icon"><i data-lucide="user"></i></div>
+              <div class="preset-card-title">Santa Beard</div>
+              <div class="preset-card-cat">Facial</div>
+            </div>
+            <div class="preset-card" data-prop="mask_ninja">
+              <div class="preset-card-icon"><i data-lucide="shield"></i></div>
+              <div class="preset-card-title">Ninja Mask</div>
+              <div class="preset-card-cat">Facial</div>
+            </div>
+            <div class="preset-card" data-prop="mask_party">
+              <div class="preset-card-icon"><i data-lucide="sparkles"></i></div>
+              <div class="preset-card-title">Party Mask</div>
+              <div class="preset-card-cat">Facial</div>
+            </div>
+            <div class="preset-card" data-prop="nose_clown">
+              <div class="preset-card-icon"><i data-lucide="disc"></i></div>
+              <div class="preset-card-title">Clown Nose</div>
+              <div class="preset-card-cat">Facial</div>
+            </div>
+
+            <!-- Ears & Horns -->
+            <div class="preset-card" data-prop="cat_ears">
+              <div class="preset-card-icon"><i data-lucide="sparkles"></i></div>
+              <div class="preset-card-title">Neon Cat Ears</div>
+              <div class="preset-card-cat">Ears</div>
+            </div>
+            <div class="preset-card" data-prop="horns_devil">
+              <div class="preset-card-icon"><i data-lucide="flame"></i></div>
+              <div class="preset-card-title">Devil Horns</div>
+              <div class="preset-card-cat">Horns</div>
+            </div>
+            <div class="preset-card" data-prop="bunny_ears">
+              <div class="preset-card-icon"><i data-lucide="sparkles"></i></div>
+              <div class="preset-card-title">Bunny Ears</div>
+              <div class="preset-card-cat">Ears</div>
+            </div>
+          </div>
+
+          <div style="margin-top: 14px; border-top: 1px solid var(--border-glass); padding-top: 14px;">
+            <h3 style="font-size: 0.85rem; font-weight: 700; margin-bottom: 10px; color: var(--text-muted);">Position & Size Fine-Tuning</h3>
+            
+            <div class="slider-group">
+              <div class="slider-label">
+                <span>Vertical Offset (Y)</span>
+                <span class="slider-val" id="val-propY">35%</span>
+              </div>
+              <input type="range" id="slider-propY" min="0" max="100" value="35" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-label">
+                <span>Horizontal Offset (X)</span>
+                <span class="slider-val" id="val-propX">50%</span>
+              </div>
+              <input type="range" id="slider-propX" min="0" max="100" value="50" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-label">
+                <span>Prop Scale</span>
+                <span class="slider-val" id="val-propScale">1.0x</span>
+              </div>
+              <input type="range" id="slider-propScale" min="3" max="35" value="10" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-label">
+                <span>Rotation Angle</span>
+                <span class="slider-val" id="val-propRotation">0°</span>
+              </div>
+              <input type="range" id="slider-propRotation" min="-45" max="45" value="0" />
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Drawer: Fine-tune Sliders -->
+      <aside class="drawer drawer-right" id="drawer-sliders">
+        <div class="drawer-header">
+          <h2><i data-lucide="sliders" style="color: var(--color-primary);"></i> Image Adjustments</h2>
+          <button class="btn-close-drawer" id="btn-close-sliders">&times;</button>
+        </div>
+        <div class="drawer-body">
+          
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Brightness</span>
+              <span class="slider-val" id="val-brightness">100%</span>
+            </div>
+            <input type="range" id="slider-brightness" min="0" max="200" value="100" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Contrast</span>
+              <span class="slider-val" id="val-contrast">100%</span>
+            </div>
+            <input type="range" id="slider-contrast" min="0" max="200" value="100" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Saturation</span>
+              <span class="slider-val" id="val-saturate">100%</span>
+            </div>
+            <input type="range" id="slider-saturate" min="0" max="200" value="100" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Hue Rotate</span>
+              <span class="slider-val" id="val-hueRotate">0°</span>
+            </div>
+            <input type="range" id="slider-hueRotate" min="0" max="360" value="0" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Vignette Shadow</span>
+              <span class="slider-val" id="val-vignette">0%</span>
+            </div>
+            <input type="range" id="slider-vignette" min="0" max="100" value="0" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Film Grain</span>
+              <span class="slider-val" id="val-grain">0%</span>
+            </div>
+            <input type="range" id="slider-grain" min="0" max="100" value="0" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Cyber Glitch FX</span>
+              <span class="slider-val" id="val-glitch">0%</span>
+            </div>
+            <input type="range" id="slider-glitch" min="0" max="100" value="0" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>RGB Chromatic Aberration</span>
+              <span class="slider-val" id="val-chromatic">0%</span>
+            </div>
+            <input type="range" id="slider-chromatic" min="0" max="100" value="0" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Pixelate Block Size</span>
+              <span class="slider-val" id="val-pixelate">1px</span>
+            </div>
+            <input type="range" id="slider-pixelate" min="1" max="24" value="1" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Sepia Tone</span>
+              <span class="slider-val" id="val-sepia">0%</span>
+            </div>
+            <input type="range" id="slider-sepia" min="0" max="100" value="0" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Invert Colors</span>
+              <span class="slider-val" id="val-invert">0%</span>
+            </div>
+            <input type="range" id="slider-invert" min="0" max="100" value="0" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Soft Focus Blur</span>
+              <span class="slider-val" id="val-blur">0px</span>
+            </div>
+            <input type="range" id="slider-blur" min="0" max="10" value="0" />
+          </div>
+
+          <button class="btn-secondary" id="btn-reset-sliders">
+            <i data-lucide="rotate-ccw" style="width: 14px; height: 14px; display: inline-block; vertical-align: middle;"></i> Reset Adjustments
+          </button>
+        </div>
+      </aside>
+
+      <!-- Bottom / Gallery Drawer -->
+      <aside class="drawer drawer-left" id="drawer-gallery" style="width: 100%; height: auto; top: auto; bottom: 0; transform: translateY(100%);">
+        <div class="drawer-header">
+          <h2><i data-lucide="image" style="color: var(--color-primary);"></i> Captured Media Studio</h2>
+          <button class="btn-close-drawer" id="btn-close-gallery">&times;</button>
+        </div>
+        <div class="drawer-body" style="padding: 10px 20px;">
+          <div class="gallery-strip" id="gallery-container">
+            <!-- Captured photos and videos rendered here -->
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Lightbox Modal -->
+    <div class="modal-backdrop" id="media-modal">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3 class="modal-title" style="font-size: 1rem;">Media Preview</h3>
+          <button class="btn-close-drawer" id="btn-close-modal">&times;</button>
+        </div>
+        <div class="modal-media-content">
+          <!-- Lightbox Media -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div class="toast-container" id="toast-container"></div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
